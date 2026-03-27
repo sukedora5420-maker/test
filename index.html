@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ライフプランシミュレーター</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">📊</span>
+      <span class="logo-text">ライフプランシミュレーター</span>
+    </div>
+    <p class="header-sub">将来のお金の流れを可視化し、豊かな人生設計をサポートします</p>
+  </div>
+</header>
+
+<main>
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="basic">① 基本情報</button>
+    <button class="tab-btn" data-tab="income">② 収入・支出</button>
+    <button class="tab-btn" data-tab="assets">③ 資産・負債</button>
+    <button class="tab-btn" data-tab="events">④ ライフイベント</button>
+    <button class="tab-btn tab-btn-result" data-tab="result">⑤ シミュレーション結果</button>
+  </div>
+
+  <!-- ①基本情報 -->
+  <div class="tab-content active" id="tab-basic">
+    <h2 class="section-title">基本情報</h2>
+    <div class="card-grid">
+      <div class="card">
+        <h3 class="card-title">ご本人</h3>
+        <div class="form-group">
+          <label>現在の年齢</label>
+          <div class="input-row">
+            <input type="number" id="age" value="30" min="18" max="80"> <span class="unit">歳</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>退職（引退）年齢</label>
+          <div class="input-row">
+            <input type="number" id="retirement-age" value="65" min="50" max="80"> <span class="unit">歳</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>想定寿命</label>
+          <div class="input-row">
+            <input type="number" id="lifespan" value="90" min="70" max="110"> <span class="unit">歳</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>性別</label>
+          <select id="gender">
+            <option value="male">男性</option>
+            <option value="female">女性</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">配偶者</h3>
+        <div class="form-group">
+          <label>配偶者の有無</label>
+          <select id="has-spouse" onchange="toggleSpouse()">
+            <option value="no">なし（独身）</option>
+            <option value="yes">あり</option>
+          </select>
+        </div>
+        <div id="spouse-fields" style="display:none;">
+          <div class="form-group">
+            <label>配偶者の現在年齢</label>
+            <div class="input-row">
+              <input type="number" id="spouse-age" value="28" min="18" max="80"> <span class="unit">歳</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>配偶者の退職年齢</label>
+            <div class="input-row">
+              <input type="number" id="spouse-retirement-age" value="60" min="40" max="80"> <span class="unit">歳</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">お子様</h3>
+        <div class="form-group">
+          <label>子供の人数</label>
+          <select id="children-count" onchange="updateChildrenFields()">
+            <option value="0">なし</option>
+            <option value="1">1人</option>
+            <option value="2">2人</option>
+            <option value="3">3人</option>
+          </select>
+        </div>
+        <div id="children-fields"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">住まい</h3>
+        <div class="form-group">
+          <label>現在の住まい</label>
+          <select id="housing-type" onchange="toggleHousing()">
+            <option value="rent">賃貸</option>
+            <option value="own">持ち家（ローンあり）</option>
+            <option value="own-paid">持ち家（ローンなし）</option>
+          </select>
+        </div>
+        <div id="rent-fields">
+          <div class="form-group">
+            <label>月額家賃</label>
+            <div class="input-row">
+              <input type="number" id="rent" value="80000" step="1000"> <span class="unit">円/月</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goToTab('income')">次へ：収入・支出 →</button>
+    </div>
+  </div>
+
+  <!-- ②収入・支出 -->
+  <div class="tab-content" id="tab-income">
+    <h2 class="section-title">収入・支出</h2>
+    <div class="card-grid">
+      <div class="card">
+        <h3 class="card-title">本人の収入</h3>
+        <div class="form-group">
+          <label>現在の年収（税込）</label>
+          <div class="input-row">
+            <input type="number" id="annual-income" value="5000000" step="100000"> <span class="unit">円/年</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>年収の昇給率（年率）</label>
+          <div class="input-row">
+            <input type="number" id="income-growth" value="1.5" step="0.1" min="0" max="10"> <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>収入の種類</label>
+          <select id="income-type">
+            <option value="employee">会社員・公務員</option>
+            <option value="self">自営業・フリーランス</option>
+            <option value="part">パート・アルバイト</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card" id="spouse-income-card" style="display:none;">
+        <h3 class="card-title">配偶者の収入</h3>
+        <div class="form-group">
+          <label>現在の年収（税込）</label>
+          <div class="input-row">
+            <input type="number" id="spouse-income" value="3000000" step="100000"> <span class="unit">円/年</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>年収の昇給率（年率）</label>
+          <div class="input-row">
+            <input type="number" id="spouse-income-growth" value="1.0" step="0.1" min="0" max="10"> <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>収入の種類</label>
+          <select id="spouse-income-type">
+            <option value="employee">会社員・公務員</option>
+            <option value="self">自営業・フリーランス</option>
+            <option value="part">パート・アルバイト</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">老後収入（年金）</h3>
+        <div class="form-group">
+          <label>本人の年金受給見込み額</label>
+          <div class="input-row">
+            <input type="number" id="pension" value="150000" step="10000"> <span class="unit">円/月</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>年金受給開始年齢</label>
+          <div class="input-row">
+            <input type="number" id="pension-start-age" value="65" min="60" max="75"> <span class="unit">歳</span>
+          </div>
+        </div>
+        <div class="form-group" id="spouse-pension-group" style="display:none;">
+          <label>配偶者の年金受給見込み額</label>
+          <div class="input-row">
+            <input type="number" id="spouse-pension" value="80000" step="10000"> <span class="unit">円/月</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">基本生活費</h3>
+        <div class="form-group">
+          <label>月々の基本生活費</label>
+          <div class="input-row">
+            <input type="number" id="monthly-expense" value="200000" step="10000"> <span class="unit">円/月</span>
+          </div>
+          <p class="hint">（食費・光熱費・通信費・交際費など）</p>
+        </div>
+        <div class="form-group">
+          <label>物価上昇率（年率）</label>
+          <div class="input-row">
+            <input type="number" id="inflation" value="1.0" step="0.1" min="0" max="5"> <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>退職後の生活費（現役時比）</label>
+          <div class="input-row">
+            <input type="number" id="retirement-expense-ratio" value="70" step="5" min="30" max="100"> <span class="unit">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">保険・その他固定費</h3>
+        <div class="form-group">
+          <label>生命保険料（月額）</label>
+          <div class="input-row">
+            <input type="number" id="insurance" value="20000" step="1000"> <span class="unit">円/月</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>その他固定費（月額）</label>
+          <div class="input-row">
+            <input type="number" id="other-fixed" value="30000" step="1000"> <span class="unit">円/月</span>
+          </div>
+          <p class="hint">（サブスク・習い事・交通費など）</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">投資・貯蓄</h3>
+        <div class="form-group">
+          <label>月々の貯蓄・投資額</label>
+          <div class="input-row">
+            <input type="number" id="monthly-saving" value="50000" step="10000"> <span class="unit">円/月</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>運用利回り（年率）</label>
+          <div class="input-row">
+            <input type="number" id="investment-return" value="3.0" step="0.1" min="0" max="15"> <span class="unit">%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-prev" onclick="goToTab('basic')">← 戻る</button>
+      <button class="btn-next" onclick="goToTab('assets')">次へ：資産・負債 →</button>
+    </div>
+  </div>
+
+  <!-- ③資産・負債 -->
+  <div class="tab-content" id="tab-assets">
+    <h2 class="section-title">現在の資産・負債</h2>
+    <div class="card-grid">
+      <div class="card">
+        <h3 class="card-title">金融資産</h3>
+        <div class="form-group">
+          <label>預貯金・現金</label>
+          <div class="input-row">
+            <input type="number" id="cash" value="3000000" step="100000"> <span class="unit">円</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>株式・投資信託</label>
+          <div class="input-row">
+            <input type="number" id="stocks" value="1000000" step="100000"> <span class="unit">円</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>iDeCo・企業年金</label>
+          <div class="input-row">
+            <input type="number" id="ideco" value="500000" step="100000"> <span class="unit">円</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>その他資産</label>
+          <div class="input-row">
+            <input type="number" id="other-assets" value="0" step="100000"> <span class="unit">円</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">不動産（持ち家の場合）</h3>
+        <div class="form-group">
+          <label>自宅の現在価値</label>
+          <div class="input-row">
+            <input type="number" id="property-value" value="0" step="1000000"> <span class="unit">円</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>その他不動産</label>
+          <div class="input-row">
+            <input type="number" id="other-property" value="0" step="1000000"> <span class="unit">円</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">負債</h3>
+        <div class="form-group">
+          <label>住宅ローン残高</label>
+          <div class="input-row">
+            <input type="number" id="mortgage" value="0" step="1000000"> <span class="unit">円</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>住宅ローン月返済額</label>
+          <div class="input-row">
+            <input type="number" id="mortgage-payment" value="0" step="10000"> <span class="unit">円/月</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>ローン完済年齢</label>
+          <div class="input-row">
+            <input type="number" id="mortgage-end-age" value="65" min="0" max="80"> <span class="unit">歳</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>その他ローン残高</label>
+          <div class="input-row">
+            <input type="number" id="other-loan" value="0" step="100000"> <span class="unit">円</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>その他ローン月返済額</label>
+          <div class="input-row">
+            <input type="number" id="other-loan-payment" value="0" step="10000"> <span class="unit">円/月</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">現在の資産状況</h3>
+        <div id="asset-summary" class="summary-box">
+          <div class="summary-row">
+            <span>総資産</span><span id="total-assets-disp">－</span>
+          </div>
+          <div class="summary-row">
+            <span>総負債</span><span id="total-liabilities-disp">－</span>
+          </div>
+          <div class="summary-row total">
+            <span>純資産（ネットワース）</span><span id="net-worth-disp">－</span>
+          </div>
+        </div>
+        <button class="btn-calc-small" onclick="updateAssetSummary()">資産状況を更新</button>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-prev" onclick="goToTab('income')">← 戻る</button>
+      <button class="btn-next" onclick="goToTab('events')">次へ：ライフイベント →</button>
+    </div>
+  </div>
+
+  <!-- ④ライフイベント -->
+  <div class="tab-content" id="tab-events">
+    <h2 class="section-title">ライフイベント計画</h2>
+    <p class="section-desc">将来のライフイベントと予想費用を入力してください。複数追加できます。</p>
+
+    <div class="event-presets">
+      <p class="preset-label">よく使うイベントを追加：</p>
+      <button class="btn-preset" onclick="addPreset('marriage')">結婚</button>
+      <button class="btn-preset" onclick="addPreset('child')">出産・子育て</button>
+      <button class="btn-preset" onclick="addPreset('house')">住宅購入</button>
+      <button class="btn-preset" onclick="addPreset('education')">子供の教育</button>
+      <button class="btn-preset" onclick="addPreset('car')">車の購入</button>
+      <button class="btn-preset" onclick="addPreset('travel')">旅行・趣味</button>
+      <button class="btn-preset" onclick="addPreset('renovation')">リフォーム</button>
+      <button class="btn-preset" onclick="addPreset('care')">介護費用</button>
+      <button class="btn-preset" onclick="addPreset('custom')">カスタム</button>
+    </div>
+
+    <div id="events-list"></div>
+
+    <div class="nav-row">
+      <button class="btn-prev" onclick="goToTab('assets')">← 戻る</button>
+      <button class="btn-simulate" onclick="runSimulation()">シミュレーションを実行 →</button>
+    </div>
+  </div>
+
+  <!-- ⑤シミュレーション結果 -->
+  <div class="tab-content" id="tab-result">
+    <h2 class="section-title">シミュレーション結果</h2>
+
+    <div id="result-summary" class="result-summary-grid" style="display:none;">
+      <div class="summary-card" id="summary-retirement">
+        <div class="summary-card-label">退職時の予想資産</div>
+        <div class="summary-card-value" id="val-retirement-assets">－</div>
+      </div>
+      <div class="summary-card" id="summary-final">
+        <div class="summary-card-label">寿命時の予想資産</div>
+        <div class="summary-card-value" id="val-final-assets">－</div>
+      </div>
+      <div class="summary-card" id="summary-shortfall">
+        <div class="summary-card-label">老後資金</div>
+        <div class="summary-card-value" id="val-shortfall">－</div>
+      </div>
+      <div class="summary-card" id="summary-fire">
+        <div class="summary-card-label">FIRE達成目安年齢</div>
+        <div class="summary-card-value" id="val-fire">－</div>
+      </div>
+    </div>
+
+    <div id="alert-box" style="display:none;"></div>
+
+    <div class="chart-container" id="chart-section" style="display:none;">
+      <div class="chart-card">
+        <h3>資産推移グラフ</h3>
+        <canvas id="assets-chart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>年次キャッシュフロー</h3>
+        <canvas id="cashflow-chart"></canvas>
+      </div>
+    </div>
+
+    <div id="table-section" style="display:none;">
+      <h3 class="table-title">年次詳細データ</h3>
+      <div class="table-wrapper">
+        <table id="result-table">
+          <thead>
+            <tr>
+              <th>年齢</th>
+              <th>西暦</th>
+              <th>収入合計</th>
+              <th>支出合計</th>
+              <th>年間収支</th>
+              <th>イベント支出</th>
+              <th>資産残高</th>
+              <th>備考</th>
+            </tr>
+          </thead>
+          <tbody id="result-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-prev" onclick="goToTab('events')">← 戻る</button>
+      <button class="btn-simulate" onclick="runSimulation()">再計算</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p>※ このシミュレーターは参考値の提示を目的としており、将来の結果を保証するものではありません。</p>
+  <p>詳細なライフプランニングはFP（ファイナンシャルプランナー）にご相談ください。</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
